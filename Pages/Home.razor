@@ -1,0 +1,75 @@
+﻿@page "/"
+@using System.Net.Http.Json
+@using ConsumerDbzPlanet.Models
+@inject HttpClient Http
+
+<PageTitle>Planetas Dragon Ball</PageTitle>
+
+<h1>Consulta de Planetas (Dragon Ball API)</h1>
+
+<div class="form-group mt-3">
+    <label for="planetId">Informe o ID do Planeta:</label>
+    <input type="number" class="form-control" id="planetId" @bind="planetId" placeholder="Exemplo: 1, 2, 3..." />
+</div>
+
+<button class="btn btn-primary mt-2" @onclick="ConsultarPlaneta">
+    Consultar API
+</button>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger mt-3">@errorMessage</div>
+}
+
+@if (planet != null)
+{
+    <div class="card mt-4 p-3" style="width: 22rem;">
+        <img src="@planet.image" alt="@planet.name" class="card-img-top" />
+        <div class="card-body">
+            <h4 class="card-title">@planet.name</h4>
+            <p><strong>Descrição:</strong> @planet.description</p>
+            <p><strong>Destruído:</strong> @(planet.isDestroyed ? "Sim 💥" : "Não 🌍")</p>
+        </div>
+    </div>
+}
+
+@code {
+    private int planetId;
+    private Planet planet;
+    private string errorMessage;
+
+    private async Task ConsultarPlaneta()
+    {
+        errorMessage = string.Empty;
+        planet = null;
+
+        if (planetId <= 0)
+        {
+            errorMessage = "Por favor, insira um ID válido (ex: 1).";
+            return;
+        }
+
+        try
+        {
+            string url = $"https://dragonball-api.com/api/planets/{planetId}";
+            planet = await Http.GetFromJsonAsync<Planet>(url);
+
+            if (planet == null)
+            {
+                errorMessage = "Planeta não encontrado.";
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Erro de conexão com a API: {ex.Message}";
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            errorMessage = $"Erro ao converter dados da API: {ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Erro inesperado: {ex.Message}";
+        }
+    }
+}
